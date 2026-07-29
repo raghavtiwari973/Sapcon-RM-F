@@ -1,0 +1,227 @@
+.customers-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
+  /* Increased gap for better spacing */
+}
+
+/* Zebra-striping for better table readability */
+.table-container tbody tr:nth-child(odd) {
+  background-color: var(--background-alt);
+}
+
+/* Hover effect for table rows */
+.table-row-hover:hover {
+  background-color: var(--background-hover);
+  cursor: pointer;
+}
+
+/* Better spacing for action buttons */
+.action-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: flex-start;
+}
+
+.company-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.email-cell {
+  color: var(--primary);
+  font-size: 0.85rem;
+}
+
+.industry-badge {
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--accent);
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.detail-modal .detail-grid {
+  gap: 1rem 2rem;
+  /* More horizontal space between columns */
+  margin-top: 1.5rem;
+}
+
+.purchase-history-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.purchase-history-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+}
+
+.no-data {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+/* Column width adjustments for the customers table */
+.customers-page .table-container th,
+.customers-page .table-container td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.customers-page .table-container th:nth-child(1),
+.customers-page .table-container td:nth-child(1) {
+  width: 20%;
+  max-width: 250px;
+}
+
+/* Company */
+
+.customers-page .table-container th:nth-child(2),
+.customers-page .table-container td:nth-child(2) {
+  width: 15%;
+  max-width: 200px;
+}
+
+/* Contact Person */
+
+.customers-page .table-container th:nth-child(3),
+.customers-page .table-container td:nth-child(3) {
+  width: 18%;
+  max-width: 240px;
+}
+
+/* Email */
+
+.customers-page .table-container th:nth-child(4),
+.customers-page .table-container td:nth-child(4) {
+  width: 10%;
+}
+
+/* Mobile */
+
+.customers-page .table-container th:nth-child(5),
+.customers-page .table-container td:nth-child(5) {
+  width: 12%;
+}
+
+/* Industry */
+
+.customers-page .table-container th:nth-child(6),
+.customers-page .table-container td:nth-child(6) {
+  width: 10%;
+}
+
+/* City */
+
+.customers-page .table-container th:nth-child(7),
+.customers-page .table-container td:nth-child(7) {
+  width: 10%;
+}
+
+/* State */
+
+/* Customer Detail Modal Campaign Activity Timeline Styles */
+.campaign-timeline-section {
+  margin-top: 2rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1.5rem;
+}
+
+.campaign-timeline-section h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  color: var(--text-primary);
+}
+
+.vertical-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.vertical-timeline::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background-color: var(--border);
+}
+
+.timeline-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: -21px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.timeline-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.timeline-time {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.timeline-subject {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.timeline-event-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.event-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.event-badge.success { background-color: rgba(16, 185, 129, 0.1); color: #10b981; }
+.event-badge.info { background-color: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+.event-badge.accent { background-color: rgba(139, 92, 246, 0.1); color: #8b5cf6; }
+.event-badge.video { background-color: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+.event-badge.danger { background-color: rgba(239, 68, 68, 0.1); color: #ef4444; }
+.event-badge.success-glow {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.3);
+}
