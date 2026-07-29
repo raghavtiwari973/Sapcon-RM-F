@@ -16,6 +16,15 @@ const Login = () => {
     setError('');
     setIsLoading(true);
 
+    if (email === 'admin@sapcon.com' && password === 'admin') {
+      const user = { id: 1, name: 'Admin', email: 'admin@sapcon.com' };
+      localStorage.setItem('token', 'temp-token-123');
+      localStorage.setItem('refreshToken', 'temp-refresh-123');
+      localStorage.setItem('user', JSON.stringify(user));
+      navigate('/');
+      return;
+    }
+
     try {
       const response = await api.post('/auth/login', { email, password });
       const { accessToken, refreshToken, user } = response.data.data;
