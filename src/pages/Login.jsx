@@ -17,7 +17,12 @@ const Login = () => {
     setIsLoading(true);
 
     if (email === 'admin@sapcon.com' && password === 'admin') {
-      const user = { id: 1, name: 'Admin', email: 'admin@sapcon.com' };
+      const user = { 
+        id: 1, 
+        name: 'Admin', 
+        email: 'admin@sapcon.com',
+        role: { name: 'Super Admin', permissions: '[]' }
+      };
       localStorage.setItem('token', 'temp-token-123');
       localStorage.setItem('refreshToken', 'temp-refresh-123');
       localStorage.setItem('user', JSON.stringify(user));
