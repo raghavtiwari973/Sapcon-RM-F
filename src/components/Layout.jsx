@@ -1,6 +1,7 @@
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Package, Users, FileText, BarChart3, LogOut, Settings, Mail, ShieldAlert, PanelLeftClose, PanelLeftOpen, Sun, Moon } from 'lucide-react';
+import { LayoutDashboard, Package, Users, FileText, BarChart3, LogOut, Settings, Mail, ShieldAlert, PanelLeftClose, PanelLeftOpen, Sun, Moon, MessageSquare, Briefcase } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import api from '../services/api';
 import NotificationBell from './NotificationBell';
 import NotificationPanel from './NotificationPanel';
 import NotificationToast from './NotificationToast';
@@ -8,7 +9,6 @@ import './Layout.css';
 
 const hasPermission = (user, permissionKey) => {
   if (!user || !user.role) return false;
-  if (user.role.name === 'Super Admin') return true;
 
   let perms = [];
   try {
@@ -45,10 +45,23 @@ const Layout = () => {
   };
 
   useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) setUser(JSON.parse(storedUser));
-    } catch { /* ignore */ }
+    const fetchLatestProfile = async () => {
+      try {
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) setUser(JSON.parse(storedUser));
+        
+        // Fetch latest profile to sync roles & permissions
+        const res = await api.get('/auth/profile');
+        const latestUser = res.data.data.user;
+        if (latestUser) {
+          setUser(latestUser);
+          localStorage.setItem('user', JSON.stringify(latestUser));
+        }
+      } catch (err) {
+        console.error("Failed to fetch latest profile", err);
+      }
+    };
+    fetchLatestProfile();
   }, []);
 
   const handleLogout = () => {
@@ -62,10 +75,12 @@ const Layout = () => {
     { name: 'Dashboard', path: '/', icon: <LayoutDashboard size={20} /> },
     { name: 'Products', path: '/products', icon: <Package size={20} />, permission: 'manage_inventory' },
     { name: 'Customers', path: '/customers', icon: <Users size={20} />, permission: 'manage_customers' },
+    { name: 'Leads', path: '/quotes', icon: <Briefcase size={20} />, permission: 'manage_customers' },
     { name: 'Recommendations', path: '/recommendations', icon: <FileText size={20} />, permission: 'generate_recommendations' },
     { name: 'PDF Catalog', path: '/pdf-generator', icon: <FileText size={20} />, permission: 'generate_recommendations' },
-    { name: 'Email Marketing', path: '/email-marketing', icon: <Mail size={20} />, permission: 'generate_recommendations' },
+    { name: 'Email', path: '/email-marketing', icon: <Mail size={20} />, permission: 'manage_email_campaigns' },
     { name: 'Analytics', path: '/analytics', icon: <BarChart3 size={20} />, permission: 'view_reports' },
+    { name: 'AI Chat Assistant', path: '/chat', icon: <MessageSquare size={20} /> },
     { name: 'Settings', path: '/settings', icon: <Settings size={20} /> },
   ];
 
@@ -89,7 +104,8 @@ const Layout = () => {
     if (path === '/recommendations') return hasPermission(user, 'generate_recommendations');
     if (path === '/pdf-generator') return hasPermission(user, 'generate_recommendations');
     if (path === '/analytics') return hasPermission(user, 'view_reports');
-    if (path.startsWith('/email-marketing')) return hasPermission(user, 'generate_recommendations');
+    if (path === '/chat') return true;
+    if (path.startsWith('/email-marketing') || path.startsWith('/create-new-campaign') || path.startsWith('/email-builder')) return hasPermission(user, 'manage_email_campaigns');
     return true;
   };
 

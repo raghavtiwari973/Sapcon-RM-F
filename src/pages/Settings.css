@@ -980,3 +980,62 @@
   margin-top: 0.75rem;
 }
 
+/* ===== NEW IAM POLICY GROUPS ===== */
+.policy-groups-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.policy-group-title {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.premium-toggle {
+  width: 36px;
+  height: 20px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  position: relative;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.premium-toggle.active {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.premium-toggle-knob {
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.premium-toggle.active .premium-toggle-knob {
+  left: calc(100% - 17px);
+}
+
+.policy-key-badge {
+  font-size: 0.65rem;
+  background: rgba(99, 102, 241, 0.1);
+  color: #4f46e5;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  margin-left: 0.4rem;
+  font-family: monospace;
+  font-weight: 500;
+}

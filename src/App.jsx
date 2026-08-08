@@ -10,11 +10,13 @@ import PdfGenerator from './pages/PdfGenerator';
 import EmailMarketing from './pages/EmailMarketing';
 import EmailLandingPage from './pages/EmailLandingPage';
 import Analytics from './pages/Analytics';
+import Chat from './pages/Chat';
 import Settings from './pages/Settings';
 import ShareCatalog from './pages/ShareCatalog';
 
 import EmailBuilder from './pages/EmailBuilder';
 import EmailTemplatesPage from './pages/CreateNewCampaign';
+import QuoteRequests from './pages/QuoteRequests';
 
 const PrivateRoute = ({ children }) => {
   const token = localStorage.getItem('token');
@@ -28,6 +30,7 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/share/catalog/:recommendationId" element={<ShareCatalog />} />
+          <Route path="/dashboard/:trackingCode" element={<EmailLandingPage />} />
           <Route path="/email/landing/:trackingCode" element={<EmailLandingPage />} />
 
           <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
@@ -36,11 +39,13 @@ function App() {
             <Route path="customers" element={<Customers />} />
             <Route path="recommendations" element={<Recommendations />} />
             <Route path="pdf-generator" element={<PdfGenerator />} />
-            <Route path="email-marketing" element={<EmailMarketing />} />
+            <Route path="email-marketing" element={<EmailTemplatesPage />} />
             <Route path="create-new-campaign" element={<EmailTemplatesPage />} />
             <Route path="email-builder/:templateId" element={<EmailBuilder />} />
+            <Route path="quotes" element={<QuoteRequests />} />
 
             <Route path="analytics" element={<Analytics />} />
+            <Route path="chat" element={<Chat />} />
             <Route path="settings" element={<Settings />} />
           </Route>
 

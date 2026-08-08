@@ -186,6 +186,64 @@ const Recommendations = () => {
     }
   };
 
+  const [aiLoading, setAiLoading] = useState(false);
+  const handleAISmartSuggest = async () => {
+    if (!selectedCustomerId) {
+      setEngineError('Please select a target customer.');
+      return;
+    }
+    
+    // Find customer purchase history (mocked by extracting from current DB state or just passing customer info)
+    const activeCust = customers.find(c => c.id === parseInt(selectedCustomerId));
+    
+    try {
+      setAiLoading(true);
+      const res = await api.post('/ai/recommend', {
+        customerId: activeCust.id.toString(),
+        purchaseHistory: [activeCust.industry || 'Unknown'] // Sending industry as array for demo
+      });
+      
+      const recommendedProducts = res.data.data.recommended_products;
+      
+      // Map AI product codes to real DB products
+      recommendedProducts.forEach((rec, idx) => {
+        let prod = products.find(p => p.sku.toLowerCase() === rec.code.toLowerCase() || p.productName.toLowerCase().includes(rec.code.toLowerCase()));
+        
+        // If the AI suggests a product that doesn't exactly match our DB, show a temporary ghost product so the user can still see the AI's idea
+        if (!prod) {
+           prod = {
+             id: `mock_${idx}_${Date.now()}`,
+             productName: rec.code || 'Unknown Model',
+             sku: rec.code || 'N/A',
+             description: rec.reasoning || 'Recommended by AI',
+             category: { name: 'AI Suggestion' }
+           };
+        }
+        
+        const newDetailId = `ai_${Date.now()}_${prod.id}`;
+        const newDetail = {
+          id: newDetailId,
+          productId: prod.id,
+          product: prod,
+          type: 'AI Recommended',
+          score: 99,
+          reason: rec.reasoning || 'AI Recommended based on history'
+        };
+        setAccessories(prev => [newDetail, ...prev]);
+        setSelectedAccessoryIds(prev => new Set([...prev, newDetailId]));
+      });
+      
+      if (!generatedRec) {
+        setGeneratedRec({ id: 'ai_rec_' + Date.now(), status: 'Pending' });
+      }
+    } catch(err) {
+      setEngineError('Failed to get AI suggestions.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+
   // Manual Product Addition to Current Suggestions
   const handleAddManualProduct = (e) => {
     e.preventDefault();
@@ -266,6 +324,12 @@ const Recommendations = () => {
   // Update Status of Recommendation Log
   const handleUpdateStatus = async (recId, newStatus) => {
     try {
+      if (typeof recId === 'string' && (recId.startsWith('ai_rec_') || recId.startsWith('manual_rec_'))) {
+        if (generatedRec && generatedRec.id === recId) {
+          setGeneratedRec(prev => ({ ...prev, status: newStatus }));
+        }
+        return;
+      }
       const res = await api.put(`/compatibility/${recId}/feedback`, { status: newStatus });
       const updated = res.data.data.recommendation;
 
@@ -483,21 +547,33 @@ const Recommendations = () => {
               </select>
             </div>
 
-            <button
-              className="btn btn-primary generate-suggestions-btn"
-              onClick={handleGenerateSuggestions}
-              disabled={generating}
-            >
-              {generating ? (
-                <>
-                  <Loader size={16} className="spin" /> Generating...
-                </>
-              ) : (
-                <>
-                  <Sparkles size={16} /> Generate Suggestions
-                </>
-              )}
-            </button>
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              <button
+                className="btn btn-primary generate-suggestions-btn"
+                onClick={handleGenerateSuggestions}
+                disabled={generating || aiLoading}
+                style={{ flex: 1 }}
+              >
+                {generating ? (
+                  <><Loader size={16} className="spin" /> Generating...</>
+                ) : (
+                  <><CheckCircle size={16} /> Rule-Based Engine</>
+                )}
+              </button>
+              
+              <button
+                className="btn btn-secondary"
+                onClick={handleAISmartSuggest}
+                disabled={generating || aiLoading}
+                style={{ flex: 1, backgroundColor: '#8b5cf6', color: 'white', borderColor: '#8b5cf6' }}
+              >
+                {aiLoading ? (
+                  <><Loader size={16} className="spin" /> Thinking...</>
+                ) : (
+                  <><Sparkles size={16} /> AI Smart Suggest</>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Suggestions Layout panels */}

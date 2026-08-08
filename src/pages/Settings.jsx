@@ -15,19 +15,41 @@ const DEFAULT_TABS = [
   { id: 'notifications', label: 'Notifications', icon: <Bell size={16} /> },
 ];
 
-const IAM_POLICIES = [
-  { key: 'manage_users', name: 'Manage Users', desc: 'Allows creating, editing, and disabling employee user accounts.' },
-  { key: 'manage_roles', name: 'Manage IAM Roles & Policies', desc: 'Allows editing permissions and creating roles (AWS Admin Style).' },
-  { key: 'manage_inventory', name: 'Manage Inventory', desc: 'Allows creating, updating, and deleting products, categories, and compatibility rules.' },
-  { key: 'manage_customers', name: 'Manage Customers', desc: 'Allows adding, editing, importing, and exporting customer profiles.' },
-  { key: 'generate_recommendations', name: 'Generate Recommendations', desc: 'Allows marking products as purchased, creating compatibility matrices, and emailing PDF catalogs.' },
-  { key: 'view_reports', name: 'View & Download Reports', desc: 'Allows viewing and exporting activity logs, recommendation history, and download analytics.' },
-  { key: 'manage_settings', name: 'Manage System Settings', desc: 'Allows customizing company branding details, SMTP configurations, and global color profiles.' }
+const IAM_POLICY_GROUPS = [
+  {
+    groupName: "System Administration",
+    policies: [
+      { key: 'manage_users', name: 'Manage Users', desc: 'Control employee accounts, including onboarding, editing details, and disabling access.' },
+      { key: 'manage_roles', name: 'Manage IAM Roles', desc: 'Create custom roles and define exactly which features they can access.' },
+      { key: 'manage_settings', name: 'System Settings', desc: 'Modify company branding, SMTP email configurations, and global application preferences.' },
+    ]
+  },
+  {
+    groupName: "Sales & Catalog",
+    policies: [
+      { key: 'manage_inventory', name: 'Manage Inventory', desc: 'Add, update, or remove products, categories, and compatibility rules in the system.' },
+      { key: 'manage_customers', name: 'Manage Customers', desc: 'Create and edit customer profiles, and manage the CRM database.' },
+      { key: 'generate_recommendations', name: 'Product Recommendations', desc: 'Generate PDF catalogs, view leads, and run compatibility matrices for clients.' },
+    ]
+  },
+  {
+    groupName: "Email Marketing",
+    policies: [
+      { key: 'manage_email_campaigns', name: 'Edit & Send Emails', desc: 'Access the Email Builder to modify existing templates and send live email campaigns.' },
+      { key: 'create_email_campaigns', name: 'Create Templates', desc: 'Start brand new email campaigns from scratch or generate templates using the AI Assistant.' },
+      { key: 'delete_email_campaigns', name: 'Delete Templates', desc: 'Permanently remove email templates from the system.' }
+    ]
+  },
+  {
+    groupName: "Analytics",
+    policies: [
+      { key: 'view_reports', name: 'View Reports', desc: 'Access dashboard metrics, download activity logs, and view recommendation history.' },
+    ]
+  }
 ];
 
 const hasPermission = (user, permissionKey) => {
   if (!user || !user.role) return false;
-  if (user.role.name === 'Super Admin') return true;
 
   let perms = [];
   try {
@@ -151,7 +173,7 @@ const Settings = () => {
       if (hasPermission(user, 'manage_settings')) {
         allowedTabs.push('smtp', 'branding', 'notifications');
       }
-      if (user.role) {
+      if (user.role && (hasPermission(user, 'manage_roles') || hasPermission(user, 'manage_users'))) {
         allowedTabs.push('iam');
       }
       if (!allowedTabs.includes(activeTab)) {
@@ -446,8 +468,8 @@ const Settings = () => {
       { id: 'branding', label: 'Branding', icon: <Palette size={16} /> },
       { id: 'notifications', label: 'Notifications', icon: <Bell size={16} /> }
     ] : []),
-    ...(user?.role ? [
-      { id: 'iam', label: 'Access Control (IAM)', icon: <Shield size={16} /> }
+    ...(user?.role && (hasPermission(user, 'manage_roles') || hasPermission(user, 'manage_users')) ? [
+      { id: 'iam', label: 'Roles & Policies', icon: <Shield size={16} /> }
     ] : [])
   ];
 
@@ -686,7 +708,7 @@ const Settings = () => {
                   </div>
                   <div className="settings-field">
                     <label>From Name</label>
-                    <input className="input" value={smtpForm.SMTP_FROM_NAME} onChange={e => setSmtpForm(p => ({ ...p, SMTP_FROM_NAME: e.target.value }))} placeholder="Industrial Recommendations" />
+                    <input className="input" value={smtpForm.SMTP_FROM_NAME} onChange={e => setSmtpForm(p => ({ ...p, SMTP_FROM_NAME: e.target.value }))} placeholder="Sapcon Instruments Pvt Ltd" />
                   </div>
                 </div>
                 <div className="settings-actions">
@@ -718,7 +740,7 @@ const Settings = () => {
                 <div className="settings-form-grid">
                   <div className="settings-field full-span">
                     <label>Company Name</label>
-                    <input className="input" value={brandForm.COMPANY_NAME} onChange={e => setBrandForm(p => ({ ...p, COMPANY_NAME: e.target.value }))} placeholder="Antigravity Industrial Corp" />
+                    <input className="input" value={brandForm.COMPANY_NAME} onChange={e => setBrandForm(p => ({ ...p, COMPANY_NAME: e.target.value }))} placeholder="Sapcon Instruments Pvt Ltd" />
                   </div>
                   <div className="settings-field">
                     <label>Company Email</label>
@@ -984,26 +1006,21 @@ const Settings = () => {
                                 <td>
                                   <button
                                     className={`toggle-switch btn-toggle-switch ${emp.status === 'Active' ? 'on' : 'off'}`}
-                                    onClick={() => emp.role?.name !== 'Super Admin' && toggleEmployeeStatus(emp)}
-                                    disabled={emp.role?.name === 'Super Admin'}
-                                    title={emp.role?.name === 'Super Admin' ? "Super Admin status cannot be toggled" : "Toggle account status"}
+                                    onClick={() => toggleEmployeeStatus(emp)}
+                                    title="Toggle account status"
                                   >
                                     <span className="toggle-knob" />
                                   </button>
                                 </td>
                                 <td>
-                                  {emp.role?.name !== 'Super Admin' ? (
-                                    <div className="action-btns" style={{ display: 'flex', gap: '0.4rem' }}>
-                                      <button className="btn-icon text-primary" title="Edit employee" onClick={() => openEditUserModal(emp)}>
-                                        <Edit3 size={14} />
-                                      </button>
-                                      <button className="btn-icon text-danger" title="Delete employee" onClick={() => deleteEmployee(emp.id)}>
-                                        <Trash2 size={14} />
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <span className="text-muted" style={{ fontSize: '0.75rem', fontStyle: 'italic' }}>Protected</span>
-                                  )}
+                                  <div className="action-btns" style={{ display: 'flex', gap: '0.4rem' }}>
+                                    <button className="btn-icon text-primary" title="Edit employee" onClick={() => openEditUserModal(emp)}>
+                                      <Edit3 size={14} />
+                                    </button>
+                                    <button className="btn-icon text-danger" title="Delete employee" onClick={() => deleteEmployee(emp.id)}>
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             ))}
@@ -1060,33 +1077,31 @@ const Settings = () => {
                                     </button>
                                   </div>
 
-                                  {activeRole?.name === 'Super Admin' ? (
-                                    <div className="alert-banner warning">
-                                      <ShieldAlert size={16} />
-                                      <p>Super Admin policy has implicit "*" (Full Access) permissions. Individual keys cannot be modified.</p>
-                                    </div>
-                                  ) : (
-                                    <div className="policy-checkboxes-list">
-                                      {IAM_POLICIES.map(policy => {
-                                        const isGranted = selectedRolePerms.includes(policy.key);
-                                        return (
-                                          <div key={policy.key} className={`policy-checkbox-card ${isGranted ? 'granted' : ''}`} onClick={() => handleTogglePolicyPermission(policy.key)}>
-                                            <div className="policy-check-control">
-                                              {isGranted ? (
-                                                <div className="checkbox-active"><Check size={14} /></div>
-                                              ) : (
-                                                <div className="checkbox-inactive" />
-                                              )}
-                                            </div>
-                                            <div className="policy-check-info">
-                                              <p className="policy-title">{policy.name} <code>({policy.key})</code></p>
-                                              <p className="policy-desc">{policy.desc}</p>
-                                            </div>
+                                    <div className="policy-groups-container">
+                                      {IAM_POLICY_GROUPS.map((group, idx) => (
+                                        <div key={idx} className="policy-group">
+                                          <h5 className="policy-group-title">{group.groupName}</h5>
+                                          <div className="policy-checkboxes-list">
+                                            {group.policies.map(policy => {
+                                              const isGranted = selectedRolePerms.includes(policy.key) || selectedRolePerms.includes('all');
+                                              return (
+                                                <div key={policy.key} className={`policy-checkbox-card ${isGranted ? 'granted' : ''}`} onClick={() => handleTogglePolicyPermission(policy.key)}>
+                                                  <div className="policy-check-control">
+                                                    <div className={`premium-toggle ${isGranted ? 'active' : ''}`}>
+                                                      <div className="premium-toggle-knob" />
+                                                    </div>
+                                                  </div>
+                                                  <div className="policy-check-info">
+                                                    <p className="policy-title">{policy.name}</p>
+                                                    <p className="policy-desc">{policy.desc}</p>
+                                                  </div>
+                                                </div>
+                                              );
+                                            })}
                                           </div>
-                                        );
-                                      })}
+                                        </div>
+                                      ))}
                                     </div>
-                                  )}
                                 </>
                               );
                             })()

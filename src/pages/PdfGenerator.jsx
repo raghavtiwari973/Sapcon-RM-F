@@ -525,7 +525,7 @@ const PdfGenerator = () => {
   const handleGeneratePdf = async () => {
     setGenerating(true);
     try {
-      if (recommendationId) {
+      if (recommendationId && !(typeof recommendationId === 'string' && (recommendationId.startsWith('ai_rec_') || recommendationId.startsWith('manual_rec_')))) {
         await api.put(`/compatibility/${recommendationId}/feedback`, {
           status: 'Pending',
           notes: coverNotes
