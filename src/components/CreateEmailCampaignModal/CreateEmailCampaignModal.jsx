@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ChevronDown, Mail, Sparkles, Layout, CheckCircle2, AlertCircle, Lightbulb, Save, Send } from 'lucide-react';
+import { X, ChevronDown, CheckCircle2, AlertCircle, Lightbulb, Save } from 'lucide-react';
 import api from '../../services/api';
 import './CreateEmailCampaignModal.css';
 import { useNavigate } from 'react-router-dom';
 
-const STEPS = [
-  { num: 1, label: 'Template Details' },
-  { num: 2, label: 'Email Builder' },
-];
+
 
 const CAMPAIGN_TYPES = [
   'Product Recommendation',
@@ -24,6 +21,7 @@ const INITIAL_FORM = {
   campaignName: '',
   campaignType: '',
   subjectLine: '',
+  previewText: '',
 };
 
 const SelectField = ({ id, label, options, value, onChange }) => (
@@ -62,12 +60,6 @@ const TextField = ({ id, label, type = 'text', placeholder, value, onChange }) =
   </div>
 );
 
-const ReviewRow = ({ label, value }) => (
-  <div className="cecm-review-row">
-    <span className="cecm-review-label">{label}</span>
-    <span className="cecm-review-value">{value || '—'}</span>
-  </div>
-);
 
 const CreateEmailCampaignModal = ({ show, onClose, onComplete }) => {
   const navigate = useNavigate();
@@ -84,9 +76,6 @@ const CreateEmailCampaignModal = ({ show, onClose, onComplete }) => {
   const updateField = (field) => (value) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
-  const scrollBodyToTop = () => {
-    bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   const handleClose = useCallback(() => {
     setClosing(true);
@@ -124,7 +113,7 @@ const CreateEmailCampaignModal = ({ show, onClose, onComplete }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [show, handleClose]);
 
-  const validateStep = (step) => {
+  const validateStep = () => {
     if (!form.campaignName.trim()) return 'Template name is required.';
     if (!form.campaignType) return 'Please select a campaign type.';
     if (!form.subjectLine.trim()) return 'Subject line is required.';
@@ -132,7 +121,7 @@ const CreateEmailCampaignModal = ({ show, onClose, onComplete }) => {
   };
 
   const handleNext = async () => {
-    const error = validateStep(currentStep);
+    const error = validateStep();
     if (error) {
       setStepError(error);
       return;
@@ -147,11 +136,14 @@ const CreateEmailCampaignModal = ({ show, onClose, onComplete }) => {
         type: form.campaignType,
         subject: form.subjectLine,
         html: '',
-        json_layout: [],
+        jsonLayout: JSON.stringify({
+          subjectLine: form.subjectLine,
+          previewText: form.previewText
+        }),
         status: 'draft',
       });
       const newTemplateId = res.data.data.template.id;
-      navigate(`/email-marketing/builder/${newTemplateId}`); // 1. Navigate to the builder first
+      navigate(`/email-builder/${newTemplateId}`); // 1. Navigate to the builder first
       localStorage.removeItem('emailCampaignDraft');
       handleClose(); // 2. Close the modal
       if (onComplete) onComplete(); // 3. Refresh the dashboard in the background
@@ -177,6 +169,7 @@ const CreateEmailCampaignModal = ({ show, onClose, onComplete }) => {
               <TextField id="campaignName" label="Template Name *" placeholder="e.g., Orbit Lite Cross Sell" value={form.campaignName} onChange={updateField('campaignName')} />
               <SelectField id="campaignType" label="Campaign Type *" options={CAMPAIGN_TYPES} value={form.campaignType} onChange={updateField('campaignType')} />
               <TextField id="subjectLine" label="Subject Line *" placeholder="e.g., Complete your automation with these recommended products" value={form.subjectLine} onChange={updateField('subjectLine')} />
+              <TextField id="previewText" label="Preview Text (Preheader)" placeholder="e.g., Don't miss out on these exclusive deals!" value={form.previewText} onChange={updateField('previewText')} />
             </div>
 
             <div className="cecm-info-card">
@@ -234,26 +227,7 @@ const CreateEmailCampaignModal = ({ show, onClose, onComplete }) => {
         </header>
 
         <div className="cecm-body" ref={bodyRef}>
-          <nav className="cecm-steps" aria-label="Campaign creation progress">
-            {STEPS.map((step, i) => (
-              <React.Fragment key={step.num}>
-                <button
-                  type="button"
-                  className={`cecm-step ${currentStep === step.num ? 'cecm-step--active' : ''} ${currentStep > step.num ? 'cecm-step--done' : ''}`}
-                  onClick={() => {}}
-                  disabled={step.num > currentStep}
-                  aria-current={currentStep === step.num ? 'step' : undefined}
-                >
-                  <span className="cecm-step-num">{currentStep > step.num ? '✓' : step.num}</span>
-                  <span className="cecm-step-label">{step.label}</span>
-                </button>
-                {i < STEPS.length - 1 && (
-                  <div className={`cecm-step-connector ${currentStep > step.num ? 'cecm-step-connector--done' : ''}`} aria-hidden />
-                )}
-              </React.Fragment>
-            ))}
-          </nav>
-
+          <div className="cecm-steps-removed-for-clarity" />
           {stepError && (
             <div className="cecm-step-error" role="alert">
               <AlertCircle size={16} />

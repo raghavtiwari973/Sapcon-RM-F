@@ -98,6 +98,7 @@ const NotificationPanel = () => {
 
   const handleActionNavigate = (notif) => {
     setIsPanelOpen(false);
+    deleteNotification(notif.id);
     if (notif.actionUrl) {
       navigate(notif.actionUrl);
     } else {

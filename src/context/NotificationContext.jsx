@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import api from '../services/api';
 
 const NotificationContext = createContext();
@@ -48,19 +49,29 @@ export const NotificationProvider = ({ children }) => {
 
     let eventSource;
     try {
-      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+      const baseUrl = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api/v1` : 'http://localhost:5000/api/v1';
       eventSource = new EventSource(`${baseUrl}/notifications/stream`);
 
       eventSource.onmessage = (event) => {
         try {
           const newNotif = JSON.parse(event.data);
           if (newNotif && newNotif.id) {
-            setNotifications(prev => [newNotif, ...prev.filter(n => n.id !== newNotif.id)]);
-            if (!newNotif.isRead) {
-              setUnreadCount(prev => prev + 1);
+            const currentUser = JSON.parse(localStorage.getItem('user'));
+            if (newNotif.userId === null || (currentUser && newNotif.userId === currentUser.id)) {
+              setNotifications(prev => [newNotif, ...prev.filter(n => n.id !== newNotif.id)]);
+              if (!newNotif.isRead) {
+                setUnreadCount(prev => prev + 1);
+              }
+              
+              const currentPath = window.location.pathname;
+              const isChatMessage = newNotif.title === 'New Customer Message';
+              const isViewingChat = isChatMessage && (currentPath === newNotif.actionUrl || currentPath === `/quotes/${newNotif.relatedEntityId}`);
+              
+              if (!isViewingChat) {
+                toast(newNotif.title + '\n' + newNotif.message, { icon: '🔔' });
+                setActiveToast(newNotif);
+              }
             }
-            // Trigger toast popup for high priority or info/error/success
-            setActiveToast(newNotif);
           }
         } catch {
           /* ignore SSE parse error */

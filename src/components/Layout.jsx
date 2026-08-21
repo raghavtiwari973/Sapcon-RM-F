@@ -80,7 +80,6 @@ const Layout = () => {
     { name: 'PDF Catalog', path: '/pdf-generator', icon: <FileText size={20} />, permission: 'generate_recommendations' },
     { name: 'Email', path: '/email-marketing', icon: <Mail size={20} />, permission: 'manage_email_campaigns' },
     { name: 'Analytics', path: '/analytics', icon: <BarChart3 size={20} />, permission: 'view_reports' },
-    { name: 'AI Chat Assistant', path: '/chat', icon: <MessageSquare size={20} /> },
     { name: 'Settings', path: '/settings', icon: <Settings size={20} /> },
   ];
 
@@ -91,9 +90,18 @@ const Layout = () => {
   });
 
   const getInitial = () => {
+    if (user?.profileImage) {
+      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const imgUrl = user.profileImage.startsWith('http') 
+        ? user.profileImage 
+        : `${baseUrl.replace('/api/v1', '')}/${user.profileImage}`;
+      return <img src={imgUrl} alt="Profile" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />;
+    }
     if (user?.name) return user.name.charAt(0).toUpperCase();
     return 'U';
   };
+
+
 
   // Route guarding check for URL direct hits
   const isAuthorizedPath = () => {
@@ -131,7 +139,9 @@ const Layout = () => {
           </button>
 
           <div className="topbar-user">
-            <div className="avatar">{getInitial()}</div>
+            <div className="avatar">
+              {getInitial()}
+            </div>
             <div className="user-info">
               <span className="user-name">{user?.name || 'User'}</span>
               <span className="user-role">{user?.role?.name || ''}</span>
@@ -181,7 +191,7 @@ const Layout = () => {
                   <ShieldAlert size={48} className="denied-icon" />
                   <h2>Access Denied</h2>
                   <p>You do not have the required permissions to access this feature.</p>
-                  <p className="denied-hint">Please contact your Super Admin to request policy updates.</p>
+                  <p className="denied-hint">Please contact your Admin to request policy updates.</p>
                   <button className="btn btn-primary" onClick={() => navigate('/')}>
                     Go to Dashboard
                   </button>

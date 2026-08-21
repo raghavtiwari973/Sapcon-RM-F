@@ -1,16 +1,67 @@
 .quote-requests-page {
-  padding: 1.5rem;
-  max-width: 1400px;
-  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  color: #111827;
+}
+
+.page-header p {
+  margin: 0.5rem 0 0 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.view-toggle {
+  display: flex;
+  background: #f3f4f6;
+  border-radius: 8px;
+  padding: 0.25rem;
+  border: 1px solid #e5e7eb;
+}
+
+.toggle-btn {
+  background: transparent;
+  border: none;
+  padding: 0.5rem;
+  border-radius: 6px;
+  color: #6b7280;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.toggle-btn:hover {
+  color: #374151;
+}
+
+.toggle-btn.active {
+  background: #ffffff;
+  color: #3b82f6;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
 .filters-card {
   display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem 1.5rem;
+  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
+  padding: 1rem 1.5rem;
 }
 
 .search-box {
@@ -18,11 +69,19 @@
   align-items: center;
   gap: 0.5rem;
   flex: 1;
-  min-width: 300px;
+  max-width: 400px;
 }
 
 .search-box input {
-  width: 100%;
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.search-box input:focus {
+  outline: none;
 }
 
 .filter-group {
@@ -31,15 +90,12 @@
   gap: 0.5rem;
 }
 
-.contact-info-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 13px;
+.mb-2 {
+  margin-bottom: 1rem;
 }
 
-.mt-1 {
-  margin-top: 0.25rem;
+.table-row-hover:hover {
+  background: #f9fafb;
 }
 
 .msg-cell {
@@ -51,42 +107,114 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 220px;
+  max-width: 200px;
   vertical-align: middle;
-  margin-left: 0.4rem;
-  font-size: 13px;
-  color: var(--text-secondary);
+  margin-left: 0.25rem;
+  color: #6b7280;
+  font-size: 0.9rem;
 }
 
-.status-dropdown .select-sm {
-  padding: 4px 8px;
-  font-size: 12px;
-  height: auto;
-  border-radius: 4px;
+.status-dropdown select {
+  min-width: 130px;
 }
 
-/* Badges reuse from Customers.css if present, but adding here just in case */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+/* Kanban Board Styles */
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.kanban-col {
+  background: #f9fafb;
   border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
+  border: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 250px);
+  min-height: 500px;
 }
 
-.badge-warning {
-  background-color: rgba(245, 158, 11, 0.1);
-  color: #d97706;
+.kanban-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 2px solid transparent;
 }
 
-.badge-info {
-  background-color: rgba(59, 130, 246, 0.1);
-  color: #2563eb;
+.kanban-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #374151;
 }
 
-.badge-success {
-  background-color: rgba(16, 185, 129, 0.1);
-  color: #059669;
+.kanban-header .count {
+  background: #e5e7eb;
+  padding: 0.1rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.kanban-new { border-bottom-color: #3b82f6; }
+.kanban-in-progress { border-bottom-color: #f59e0b; }
+.kanban-closed { border-bottom-color: #10b981; }
+
+.kanban-cards {
+  padding: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1;
+}
+
+.kanban-card {
+  padding: 1rem;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kanban-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  border-color: #d1d5db;
+}
+
+.kanban-card-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.kanban-card h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: #111827;
+}
+
+.kanban-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.kanban-contact span {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.kanban-empty {
+  text-align: center;
+  padding: 2rem;
+  color: #9ca3af;
+  font-size: 0.9rem;
+  background: rgba(0,0,0,0.02);
+  border-radius: 8px;
+  border: 1px dashed #d1d5db;
 }

@@ -136,7 +136,7 @@ const Products = () => {
   };
 
   const formatPrice = (price) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(price);
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(price);
   };
 
   // ----- Fetch dropdowns -----

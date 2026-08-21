@@ -10,13 +10,16 @@ import PdfGenerator from './pages/PdfGenerator';
 import EmailMarketing from './pages/EmailMarketing';
 import EmailLandingPage from './pages/EmailLandingPage';
 import Analytics from './pages/Analytics';
-import Chat from './pages/Chat';
 import Settings from './pages/Settings';
 import ShareCatalog from './pages/ShareCatalog';
 
 import EmailBuilder from './pages/EmailBuilder';
 import EmailTemplatesPage from './pages/CreateNewCampaign';
 import QuoteRequests from './pages/QuoteRequests';
+import LeadDetailsPage from './pages/LeadDetailsPage';
+import CustomerChat from './pages/CustomerChat';
+
+import { Toaster } from 'react-hot-toast';
 
 const PrivateRoute = ({ children }) => {
   const token = localStorage.getItem('token');
@@ -26,12 +29,14 @@ const PrivateRoute = ({ children }) => {
 function App() {
   return (
     <NotificationProvider>
+      <Toaster position="top-right" />
       <Router>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/share/catalog/:recommendationId" element={<ShareCatalog />} />
           <Route path="/dashboard/:trackingCode" element={<EmailLandingPage />} />
           <Route path="/email/landing/:trackingCode" element={<EmailLandingPage />} />
+          <Route path="/chat/:token" element={<CustomerChat />} />
 
           <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
             <Route index element={<Dashboard />} />
@@ -43,9 +48,9 @@ function App() {
             <Route path="create-new-campaign" element={<EmailTemplatesPage />} />
             <Route path="email-builder/:templateId" element={<EmailBuilder />} />
             <Route path="quotes" element={<QuoteRequests />} />
+            <Route path="quotes/:id" element={<LeadDetailsPage />} />
 
             <Route path="analytics" element={<Analytics />} />
-            <Route path="chat" element={<Chat />} />
             <Route path="settings" element={<Settings />} />
           </Route>
 

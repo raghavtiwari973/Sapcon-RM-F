@@ -11,8 +11,8 @@ const HasRole = ({ allowed, children, fallback = null }) => {
   const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
   const userRole = currentUser?.role?.name || currentUser?.role || 'Guest';
 
-  // If the user's role is in the allowed list, or if the user is a Super Admin (they generally have all access)
-  if (allowed.includes(userRole) || userRole === 'Super Admin') {
+  // If the user's role is in the allowed list, or if the user is an Admin (they generally have all access)
+  if (allowed.includes(userRole) || userRole === 'Admin') {
     return <>{children}</>;
   }
 

@@ -21,7 +21,7 @@ const Login = () => {
         id: 1, 
         name: 'Admin', 
         email: 'admin@sapcon.com',
-        role: { name: 'Super Admin', permissions: '[]' }
+        role: { name: 'Admin', permissions: '[]' }
       };
       localStorage.setItem('token', 'temp-token-123');
       localStorage.setItem('refreshToken', 'temp-refresh-123');

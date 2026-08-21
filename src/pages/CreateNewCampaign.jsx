@@ -27,11 +27,7 @@ const EmailTemplatesPage = () => {
   }, [pinnedTemplates]);
 
   // AI Modal State
-  const [showAIModal, setShowAIModal] = useState(false);
-  const [aiCommand, setAiCommand] = useState('');
-  const [aiCustomerName, setAiCustomerName] = useState('');
-  const [aiIndustry, setAiIndustry] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
+
 
   // Modal state
   const [formData, setFormData] = useState({ name: '', type: 'Cross Sell', subject: '' });
@@ -140,42 +136,7 @@ const EmailTemplatesPage = () => {
     }, 800);
   };
 
-  const handleAIGenerate = async (e) => {
-    e.preventDefault();
-    if (!aiCommand.trim()) return;
 
-    try {
-      setAiLoading(true);
-      const res = await api.post('/ai/generate-email', {
-        command: aiCommand,
-        customerName: aiCustomerName || 'Valued Customer',
-        industryName: aiIndustry || 'General Industry',
-        templateType: 'Auto'
-      });
-
-      const generatedHtml = res.data?.data?.html;
-      if (generatedHtml) {
-        showToast('AI successfully generated your email template!', 'success');
-        setShowAIModal(false);
-        setAiCommand('');
-
-        // Pass the generated HTML and suggested products to the builder via router state
-        navigate('/email-builder/new', {
-          state: {
-            templateName: 'AI Generated Template',
-            initialHtml: generatedHtml,
-            suggestedProductCodes: res.data.data.suggested_product_codes || []
-          }
-        });
-      } else {
-        showToast('AI failed to return HTML output.', 'error');
-      }
-    } catch (err) {
-      showToast(err.response?.data?.message || err.message || 'AI generation failed', 'error');
-    } finally {
-      setAiLoading(false);
-    }
-  };
 
   const handleEditTemplate = (id) => navigate(`/email-builder/${id}`);
 
@@ -293,7 +254,7 @@ const EmailTemplatesPage = () => {
               </span>
 
               <HasPermission required="delete_email_campaigns">
-                {!(template.isGlobal && currentUser?.role?.name !== 'Super Admin') && (
+                {!(template.isGlobal && currentUser?.role?.name !== 'Admin') && (
                   <div className="template-menu-container" style={{ position: 'relative' }}>
                     <button className="template-menu-btn" onClick={toggleMenu} aria-label="More options">
                       <MoreVertical size={16} />
@@ -377,81 +338,7 @@ const EmailTemplatesPage = () => {
         </div>
       )}
 
-      {/* ===== AI GENERATION MODAL ===== */}
-      {showAIModal && (
-        <div className="modal-backdrop-glass" onClick={() => !aiLoading && setShowAIModal(false)} role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
-          <div className="modal-content-glass animate-pop-in" onClick={(e) => e.stopPropagation()}>
-            {!aiLoading && (
-              <button className="close-modal-btn" onClick={() => setShowAIModal(false)} aria-label="Close modal">
-                <X size={20} />
-              </button>
-            )}
 
-            {aiLoading ? (
-              <div className="ai-loading-container">
-                <div className="ai-spinner"></div>
-                <h3 style={{ color: '#8b5cf6', margin: 0 }}>AI is thinking...</h3>
-                <p style={{ margin: 0, fontSize: '0.9rem', textAlign: 'center' }}>Generating the perfect email layout based on your command. This might take a few seconds.</p>
-              </div>
-            ) : (
-              <>
-                <h2 id="ai-modal-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#6d28d9' }}>
-                  <Wand2 size={24} /> AI Assistant
-                </h2>
-                <p className="modal-subtitle">Tell the AI what kind of email you want to create.</p>
-
-                <form className="modal-form-glass" onSubmit={handleAIGenerate}>
-                  <div className="form-group-glass">
-                    <label htmlFor="aiCustomerName">Customer Name (Optional)</label>
-                    <input
-                      type="text"
-                      id="aiCustomerName"
-                      className="input"
-                      style={{ height: '40px', padding: '10px 15px', borderRadius: '8px', border: '1px solid #d1d5db', background: '#fff', color: '#1f2937', marginBottom: '8px' }}
-                      placeholder="e.g. Ram"
-                      value={aiCustomerName}
-                      onChange={(e) => setAiCustomerName(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group-glass">
-                    <label htmlFor="aiIndustry">Industry (Optional)</label>
-                    <input
-                      type="text"
-                      id="aiIndustry"
-                      className="input"
-                      style={{ height: '40px', padding: '10px 15px', borderRadius: '8px', border: '1px solid #d1d5db', background: '#fff', color: '#1f2937', marginBottom: '8px' }}
-                      placeholder="e.g. Dairy Industry"
-                      value={aiIndustry}
-                      onChange={(e) => setAiIndustry(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group-glass">
-                    <label htmlFor="aiCommand">What should I design? <span className="req">*</span></label>
-                    <textarea
-                      id="aiCommand"
-                      className="ai-textarea-glass"
-                      placeholder="e.g. Design a professional product launch email for the new Orbit Lite level transmitter targeting the cement industry."
-                      value={aiCommand}
-                      onChange={(e) => setAiCommand(e.target.value)}
-                      required
-                      autoFocus
-                    />
-                  </div>
-
-                  <div className="modal-actions">
-                    <button type="button" className="btn-glass-secondary" onClick={() => setShowAIModal(false)}>Cancel</button>
-                    <button type="submit" className="ai-btn-primary" disabled={!aiCommand.trim()}>
-                      <Sparkles size={16} /> Generate Layout
-                    </button>
-                  </div>
-                </form>
-              </>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* ===== QUICK LAUNCH: SELECT RECIPIENTS MODAL ===== */}
       {showSendModal && (
@@ -643,9 +530,7 @@ const EmailTemplatesPage = () => {
             <HasPermission required="create_email_campaigns">
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', justifyContent: 'center' }}>
                 <button className="btn-glass-primary" onClick={() => setShowModal(true)}>Create Template</button>
-                <button className="ai-btn-primary" onClick={() => setShowAIModal(true)}>
-                  <Sparkles size={16} /> Generate with AI
-                </button>
+
               </div>
             </HasPermission>
           </div>

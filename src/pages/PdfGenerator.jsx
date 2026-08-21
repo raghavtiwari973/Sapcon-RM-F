@@ -3,12 +3,14 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText, ArrowLeft, ArrowUp, ArrowDown, ZoomIn, ZoomOut, Download, Mail,
-  Copy, Check, Loader, X, CheckCircle, Cpu, Bold, Italic, Type, Palette,
+  Copy, Check, Loader, X, CheckCircle, Cpu, Bold, Italic, Type,
   AlignLeft, AlignCenter, AlignRight, Plus, Trash2, RotateCw, Image as ImageIcon,
-  Table as TableIcon, Minus, QrCode, PenTool, Square, Undo, Redo, Save, Sparkles,
-  Move, Sliders, Layers, Grid, Maximize2
+  Table as TableIcon, Minus, QrCode, PenTool, Square, Undo, Redo, Save, Sparkles, Sliders
 } from 'lucide-react';
 import api from '../services/api';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
+import { QRCodeSVG } from 'qrcode.react';
 import './PdfGenerator.css';
 
 const DEFAULT_PAGES = [
@@ -43,6 +45,7 @@ const PdfGenerator = () => {
     companyName: 'SAPCON INSTRUMENTS',
     logoUrl: '/sapcon_logo.png'
   });
+  const [coverBackground, setCoverBackground] = useState('');
 
   const [clientData, setClientData] = useState({
     companyName: '',
@@ -222,6 +225,16 @@ const PdfGenerator = () => {
   }, [customer, triggerProduct]);
 
   // Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Delete, Escape, Nudge)
+  const deleteCustomElement = useCallback((pageId, elemId) => {
+    setCustomElements(prev => ({
+      ...prev,
+      [pageId]: prev[pageId].filter(el => el.id !== elemId)
+    }));
+    setSelectedId(null);
+    setSelectedMeta(null);
+    pushHistory();
+  }, [pushHistory]);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       // Undo Ctrl+Z
@@ -274,9 +287,8 @@ const PdfGenerator = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [history, historyIdx, selectedMeta, editingId]);
+  }, [history, historyIdx, selectedMeta, editingId, deleteCustomElement]);
 
-  // Page Order Actions
   const movePage = (index, direction) => {
     const nextIndex = direction === 'up' ? index - 1 : index + 1;
     if (nextIndex < 0 || nextIndex >= pages.length) return;
@@ -288,6 +300,14 @@ const PdfGenerator = () => {
     setPages(updated);
     pushHistory();
   };
+
+  const addBlankPage = () => {
+    const newPageId = 'blank_' + Date.now();
+    setPages(prev => [...prev, { id: newPageId, name: 'Custom Blank Page', type: 'Custom' }]);
+    setCustomElements(prev => ({ ...prev, [newPageId]: [] }));
+    pushHistory();
+  };
+
 
   // Add Custom Elements to Page
   const addCustomElement = (pageId, type) => {
@@ -316,17 +336,33 @@ const PdfGenerator = () => {
       newElem.data = { url: '/sapcon_logo.png', opacity: 1, fit: 'contain', rotate: 0 };
       newElem.width = 120;
       newElem.height = 90;
-    } else if (type === 'table') {
-      newElem.data = {
-        headers: ['Specification', 'Parameter Value'],
-        rows: [
-          ['Operating Pressure', 'Up to 40 Bar'],
-          ['Enclosure Protection', 'IP67 Weatherproof'],
-          ['Process Temperature', '-20°C to 180°C']
-        ]
-      };
+    } else if (type === 'table' || type === 'specs_table') {
+      if (type === 'specs_table') {
+        newElem.type = 'table';
+        newElem.data = {
+          headers: ['Specification', 'Value'],
+          rows: [
+            ['Product Name', triggerData.productName],
+            ['Category', triggerData.categoryName],
+            ['SKU', triggerData.sku],
+            ['Voltage', triggerData.voltage],
+            ['Current', triggerData.current],
+            ['Base Price (INR)', triggerData.price]
+          ]
+        };
+        newElem.height = 240;
+      } else {
+        newElem.data = {
+          headers: ['Specification', 'Parameter Value'],
+          rows: [
+            ['Operating Pressure', 'Up to 40 Bar'],
+            ['Enclosure Protection', 'IP67 Weatherproof'],
+            ['Process Temperature', '-20°C to 180°C']
+          ]
+        };
+        newElem.height = 160;
+      }
       newElem.width = 480;
-      newElem.height = 160;
     } else if (type === 'divider') {
       newElem.data = {};
       newElem.width = 515;
@@ -338,9 +374,9 @@ const PdfGenerator = () => {
       newElem.style.background = '#3b82f6';
       newElem.style.color = '#ffffff';
     } else if (type === 'qr') {
-      newElem.data = { code: 'SAPCON-SPEC-VERIFIED-2026' };
-      newElem.width = 90;
-      newElem.height = 90;
+      newElem.data = { url: window.location.origin + '/share/catalog/' + (recommendationId || '101') };
+      newElem.width = 120;
+      newElem.height = 120;
     } else if (type === 'signature') {
       newElem.data = { title: 'Authorized Engineer Sign-off', signee: 'Aditya Patel, Lead Engineer' };
       newElem.width = 240;
@@ -363,15 +399,6 @@ const PdfGenerator = () => {
     pushHistory();
   };
 
-  const deleteCustomElement = (pageId, elemId) => {
-    setCustomElements(prev => ({
-      ...prev,
-      [pageId]: prev[pageId].filter(el => el.id !== elemId)
-    }));
-    setSelectedId(null);
-    setSelectedMeta(null);
-    pushHistory();
-  };
 
   const duplicateCustomElement = (pageId, elemId) => {
     const source = customElements[pageId]?.find(el => el.id === elemId);
@@ -521,19 +548,54 @@ const PdfGenerator = () => {
     pushHistory();
   };
 
-  // Generate & Download Handlers
+  const generatePdfBlob = async () => {
+    const pagesElements = document.querySelectorAll('.a4-sheet');
+    const pdf = new jsPDF('p', 'pt', 'a4');
+
+    const originalZoom = zoom;
+    setZoom(100);
+
+    // Wait for state to apply
+    await new Promise(r => setTimeout(r, 100));
+
+    for (let i = 0; i < pagesElements.length; i++) {
+      const page = pagesElements[i];
+      const canvas = await html2canvas(page, { scale: 2, useCORS: true, logging: false });
+      const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      if (i > 0) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+    }
+
+    setZoom(originalZoom);
+    return pdf.output('blob');
+  };
+
   const handleGeneratePdf = async () => {
     setGenerating(true);
     try {
       if (recommendationId && !(typeof recommendationId === 'string' && (recommendationId.startsWith('ai_rec_') || recommendationId.startsWith('manual_rec_')))) {
+        // Update status
         await api.put(`/compatibility/${recommendationId}/feedback`, {
           status: 'Pending',
           notes: coverNotes
+        });
+
+        // Generate blob and upload to backend
+        const pdfBlob = await generatePdfBlob();
+        const formData = new FormData();
+        formData.append('pdf', pdfBlob, `custom_catalog_${recommendationId}.pdf`);
+        await api.post(`/reports/pdf/upload/${recommendationId}`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
         });
       }
       setGenerating(false);
       setShowSuccessModal(true);
     } catch (err) {
+      alert("Error generating PDF: " + (err.message || String(err)));
       setGenerating(false);
       setShowSuccessModal(true); // Gracefully show preview export complete
     }
@@ -541,20 +603,17 @@ const PdfGenerator = () => {
 
   const handleDownloadPdf = async () => {
     try {
-      if (recommendationId && recommendationId !== '101') {
-        const res = await api.get(`/reports/pdf/${recommendationId}`, { responseType: 'blob' });
-        const url = window.URL.createObjectURL(new Blob([res.data]));
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', `Sapcon_Catalog_${recommendationId}.pdf`);
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      } else {
-        window.print();
-      }
-    } catch {
+      const pdfBlob = await generatePdfBlob();
+      const url = window.URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Sapcon_Catalog_${recommendationId || '101'}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Error downloading PDF: " + (err.message || String(err)));
       window.print();
     }
   };
@@ -648,7 +707,8 @@ const PdfGenerator = () => {
       <div className="popover-grid">
         <button onClick={() => addCustomElement(pageId, 'text')}><Type size={16} /> Text Box</button>
         <button onClick={() => addCustomElement(pageId, 'image')}><ImageIcon size={16} /> Image</button>
-        <button onClick={() => addCustomElement(pageId, 'table')}><TableIcon size={16} /> Table</button>
+        <button onClick={() => addCustomElement(pageId, 'table')}><TableIcon size={16} /> Empty Table</button>
+        <button onClick={() => addCustomElement(pageId, 'specs_table')}><Sliders size={16} /> Specs Table</button>
         <button onClick={() => addCustomElement(pageId, 'badge')}><Sparkles size={16} /> Badge</button>
         <button onClick={() => addCustomElement(pageId, 'divider')}><Minus size={16} /> Divider</button>
         <button onClick={() => addCustomElement(pageId, 'qr')}><QrCode size={16} /> QR Code</button>
@@ -766,9 +826,8 @@ const PdfGenerator = () => {
           )}
 
           {elem.type === 'qr' && (
-            <div className="custom-qr-box">
-              <QrCode size={48} style={{ color: 'var(--primary)' }} />
-              <span>VERIFIED SPEC</span>
+            <div className="custom-qr-box" style={{ width: '100%', height: '100%', border: 'none' }}>
+              <QRCodeSVG value={elem.data.url} size={Math.min(elem.width, elem.height) - 10} level="M" />
             </div>
           )}
 
@@ -894,6 +953,25 @@ const PdfGenerator = () => {
               </>
             )}
 
+            {selectedMeta.type === 'qr' && (
+              <input
+                type="text"
+                className="tb-select"
+                style={{ width: '180px' }}
+                placeholder="QR Code URL"
+                value={customElements[selectedMeta.pageId]?.find(el => el.id === selectedMeta.customId)?.data?.url || ''}
+                onChange={(e) => {
+                  setCustomElements(prev => ({
+                    ...prev,
+                    [selectedMeta.pageId]: prev[selectedMeta.pageId].map(el =>
+                      el.id === selectedMeta.customId ? { ...el, data: { ...el.data, url: e.target.value } } : el
+                    )
+                  }));
+                }}
+                onBlur={pushHistory}
+              />
+            )}
+
             <button className="tb-btn" title="Duplicate Object" onClick={() => duplicateCustomElement(selectedMeta.pageId, selectedMeta.customId)}>
               <Copy size={14} />
             </button>
@@ -906,16 +984,73 @@ const PdfGenerator = () => {
     );
   };
 
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setDocHeader(p => ({ ...p, logoUrl: ev.target.result }));
+        pushHistory();
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleBgUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setCoverBackground(ev.target.result);
+        pushHistory();
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   // Render Individual A4 Pages
   const renderCoverPage = (pageNum) => (
-    <div className="a4-sheet cover-page-sheet card canvas-page" key="cover" onClick={() => { setSelectedId(null); setSelectedMeta(null); }}>
+    <div
+      className="a4-sheet cover-page-sheet card canvas-page"
+      key="cover"
+      onClick={() => { setSelectedId(null); setSelectedMeta(null); }}
+      style={{
+        backgroundImage: coverBackground ? `url(${coverBackground})` : 'none',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat'
+      }}
+    >
       {alignGuides.x && <div className="guide-line-v" style={{ left: `${alignGuides.x}px` }} />}
       {alignGuides.y && <div className="guide-line-h" style={{ top: `${alignGuides.y}px` }} />}
+
+      {/* Background Upload Button */}
+      <div className="page-add-floating-wrap" style={{ bottom: '50px' }} data-html2canvas-ignore="true">
+        <label className="btn btn-secondary btn-sm add-object-btn" style={{ cursor: 'pointer' }}>
+          <ImageIcon size={14} /> Change Background
+          <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleBgUpload} />
+        </label>
+        {coverBackground && (
+          <button
+            className="btn btn-outline-danger btn-sm add-object-btn"
+            style={{ marginLeft: '8px' }}
+            onClick={(e) => { e.stopPropagation(); setCoverBackground(''); pushHistory(); }}
+          >
+            <Trash2 size={14} /> Remove Bg
+          </button>
+        )}
+      </div>
 
       {/* Deep Navy Header */}
       <div className="a4-header-block">
         <div className="a4-company-row">
-          <img src={docHeader.logoUrl} alt="Logo" className="a4-logo" />
+          <label style={{ cursor: 'pointer', position: 'relative' }} title="Click to change logo">
+            <img src={docHeader.logoUrl} alt="Logo" className="a4-logo" />
+            <div data-html2canvas-ignore="true" style={{ position: 'absolute', bottom: -5, right: -5, background: '#3b82f6', borderRadius: '50%', padding: '2px', color: '#fff' }}>
+              <PenTool size={10} />
+            </div>
+            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleLogoUpload} />
+          </label>
           <span className="a4-comp-name">
             {renderEditableText(docHeader.companyName, (val) => setDocHeader(p => ({ ...p, companyName: val })), 'doc_company')}
           </span>
@@ -1001,7 +1136,7 @@ const PdfGenerator = () => {
       </div>
 
       {/* Add Content Button */}
-      <div className="page-add-floating-wrap">
+      <div className="page-add-floating-wrap" data-html2canvas-ignore="true">
         <button
           className="btn btn-secondary btn-sm add-object-btn"
           onClick={(e) => {
@@ -1084,7 +1219,7 @@ const PdfGenerator = () => {
         <span className="a4-page-num">Page {pageNum} of {pages.length}</span>
       </div>
 
-      <div className="page-add-floating-wrap">
+      <div className="page-add-floating-wrap" data-html2canvas-ignore="true">
         <button
           className="btn btn-secondary btn-sm add-object-btn"
           onClick={(e) => {
@@ -1153,7 +1288,7 @@ const PdfGenerator = () => {
         <span className="a4-page-num">Page {pageNum} of {pages.length}</span>
       </div>
 
-      <div className="page-add-floating-wrap">
+      <div className="page-add-floating-wrap" data-html2canvas-ignore="true">
         <button
           className="btn btn-secondary btn-sm add-object-btn"
           onClick={(e) => {
@@ -1208,14 +1343,18 @@ const PdfGenerator = () => {
 
         <div className="company-footer-address">
           <div>
-            <p className="comp-bold">Sapcon Instruments Private Limited</p>
-            <p>12, Industrial Area, Sector-B, Indore</p>
-            <p>Madhya Pradesh, India</p>
+            <p className="comp-bold">Sapcon Instruments Pvt. Ltd.</p>
+            <p>131 Palshikar Colony, Indore,
+              Madhya Pradesh, PIN - 45204, India <br />
+              <b>Plant Address:</b><br />
+              C44, Sanwer Road Industrial Area, Indore, Madhya Pradesh 452015, India
+            </p>
+            {/* <p>Madhya Pradesh, India</p> */}
           </div>
           <div className="comp-right">
             <p>Web: www.sapconinstruments.com</p>
-            <p>Email: support@sapcon.com</p>
-            <p>Phone: +91 (731) 4782300</p>
+            <p>Email: sales@sapcon.in</p>
+            <p>Phone: +91-731-475757</p>
           </div>
         </div>
       </div>
@@ -1227,7 +1366,7 @@ const PdfGenerator = () => {
         <span className="a4-page-num">Page {pageNum} of {pages.length}</span>
       </div>
 
-      <div className="page-add-floating-wrap">
+      <div className="page-add-floating-wrap" data-html2canvas-ignore="true">
         <button
           className="btn btn-secondary btn-sm add-object-btn"
           onClick={(e) => {
@@ -1238,6 +1377,34 @@ const PdfGenerator = () => {
           <Plus size={14} /> Add Object
         </button>
         {activeAddMenuPage === 'outro' && renderAddMenu('outro')}
+      </div>
+    </div>
+  );
+
+  const renderBlankPage = (pageNum, pageId) => (
+    <div className="a4-sheet card canvas-page" key={pageId} onClick={() => { setSelectedId(null); setSelectedMeta(null); }}>
+      <div className="a4-header-block-small">
+        <span className="a4-small-title">{docHeader.companyName} - Custom Note</span>
+      </div>
+
+      {renderCustomElements(pageId)}
+
+      <div className="a4-footer-block" style={{ marginTop: 'auto' }}>
+        <span className="a4-confidential">SAPCON INSTRUMENTS DISCLOSURE</span>
+        <span className="a4-page-num">Page {pageNum} of {pages.length}</span>
+      </div>
+
+      <div className="page-add-floating-wrap" data-html2canvas-ignore="true">
+        <button
+          className="btn btn-secondary btn-sm add-object-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            setActiveAddMenuPage(activeAddMenuPage === pageId ? null : pageId);
+          }}
+        >
+          <Plus size={14} /> Add Object
+        </button>
+        {activeAddMenuPage === pageId && renderAddMenu(pageId)}
       </div>
     </div>
   );
@@ -1311,6 +1478,9 @@ const PdfGenerator = () => {
                 </div>
               ))}
             </div>
+            <button className="btn btn-secondary btn-sm" style={{ width: '100%', marginTop: '10px' }} onClick={addBlankPage}>
+              <Plus size={14} /> Add Blank Page
+            </button>
           </div>
 
           {/* Preview Zoom Controls */}
@@ -1372,6 +1542,7 @@ const PdfGenerator = () => {
               if (page.id === 'trigger') return renderTriggerPage(idx + 1);
               if (page.id === 'accessories') return renderAccessoriesPage(idx + 1);
               if (page.id === 'outro') return renderOutroPage(idx + 1);
+              if (page.type === 'Custom') return renderBlankPage(idx + 1, page.id);
               return null;
             })}
           </div>
@@ -1399,7 +1570,7 @@ const PdfGenerator = () => {
                   <Download size={16} /> Download PDF
                 </button>
                 <button className="btn btn-success email-catalog-action-btn" onClick={handleEmailCatalog}>
-                  <Mail size={16} /> Email Catalog to Client
+                  <Mail size={16} /> Email
                 </button>
                 <button className="btn btn-outline-primary copy-link-action-btn" onClick={handleCopyLink}>
                   {copied ? (

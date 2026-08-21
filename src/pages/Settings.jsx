@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Settings as SettingsIcon, User, Mail, Lock, Bell, Palette,
   Shield, Eye, EyeOff, Save, CheckCircle, AlertCircle,
   Edit3, Phone, AtSign, Calendar, Award, Globe, Building,
-  Sliders, Key, ToggleLeft, ToggleRight, Loader, Plus, Trash2, Check, X, ShieldAlert, FileText, ListFilter, Sparkles, Package
+  Sliders, Key, ToggleLeft, ToggleRight, Loader, Plus, Trash2, Check, X, ShieldAlert, FileText, ListFilter, Sparkles, Package, Camera
 } from 'lucide-react';
 import api from '../services/api';
+import ImageCropperModal from '../components/ImageCropperModal';
 import './Settings.css';
 
 const DEFAULT_TABS = [
@@ -68,12 +69,52 @@ const hasPermission = (user, permissionKey) => {
 const Settings = () => {
   const [activeTab, setActiveTab] = useState('profile');
   const [user, setUser] = useState(null);
+  const fileInputRef = useRef(null);
 
   // Profile state
   const [profileForm, setProfileForm] = useState({ name: '', phone: '' });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState({ type: '', text: '' });
   const [profileEditing, setProfileEditing] = useState(false);
+
+  // Avatar upload and crop state
+  const [cropperModalOpen, setCropperModalOpen] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState(null);
+
+  const onSelectFile = (e) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        setImageToCrop(reader.result);
+        setCropperModalOpen(true);
+      });
+      reader.readAsDataURL(e.target.files[0]);
+    }
+  };
+
+  const handleAvatarCropComplete = async (croppedBlob) => {
+    setCropperModalOpen(false);
+    setImageToCrop(null);
+    if (!croppedBlob) return;
+
+    const file = new File([croppedBlob], `avatar-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    try {
+      const res = await api.post('/users/me/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      const updatedUser = res.data.data.user;
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      setProfileMsg({ type: 'success', text: 'Profile picture updated successfully!' });
+      setTimeout(() => window.location.reload(), 1500); // Reload to sync navbar
+    } catch (err) {
+      console.error('Failed to update avatar:', err);
+      setProfileMsg({ type: 'error', text: 'Failed to update profile picture.' });
+    }
+  };
 
   // Change password state
   const [pwForm, setPwForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
@@ -352,7 +393,7 @@ const Settings = () => {
   };
 
   const toggleEmployeeStatus = async (emp) => {
-    if (emp.role?.name === 'Super Admin') return;
+    if (emp.role?.name === 'Admin') return;
     try {
       const nextStatus = emp.status === 'Active' ? 'Inactive' : 'Active';
       await api.put(`/users/${emp.id}`, { status: nextStatus });
@@ -517,9 +558,52 @@ const Settings = () => {
           {activeTab === 'profile' && (
             <div className="settings-panel animate-fade-in">
               <div className="profile-hero card">
-                <div className="profile-avatar-xl">
-                  {getInitials(user?.name)}
+                <div 
+                  className="profile-avatar-xl"
+                  style={{ position: 'relative' }}
+                >
+                  {user?.profileImage ? (
+                    <img 
+                      src={user.profileImage.startsWith('http') ? user.profileImage : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000').replace('/api/v1', '')}/${user.profileImage}`} 
+                      alt="Profile" 
+                      style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} 
+                    />
+                  ) : (
+                    getInitials(user?.name)
+                  )}
                   <div className="avatar-ring" />
+                  {profileEditing && (
+                    <div 
+                      className="avatar-edit-overlay" 
+                      onClick={() => fileInputRef.current?.click()}
+                      title="Change Profile Picture"
+                      style={{
+                        position: 'absolute',
+                        bottom: '5px',
+                        right: '5px',
+                        background: 'var(--primary)',
+                        color: 'white',
+                        borderRadius: '50%',
+                        width: '32px',
+                        height: '32px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        border: '2px solid var(--card-bg)',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                      }}
+                    >
+                      <Camera size={16} />
+                    </div>
+                  )}
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    onChange={onSelectFile} 
+                    accept="image/*" 
+                    style={{ display: 'none' }} 
+                  />
                 </div>
                 <div className="profile-hero-info">
                   <h2>{user?.name || 'Unknown User'}</h2>
@@ -606,6 +690,17 @@ const Settings = () => {
                   </div>
                 )}
               </div>
+              
+              {cropperModalOpen && (
+                <ImageCropperModal 
+                  imageSrc={imageToCrop} 
+                  onComplete={handleAvatarCropComplete} 
+                  onCancel={() => {
+                    setCropperModalOpen(false);
+                    setImageToCrop(null);
+                  }} 
+                />
+              )}
 
               <div className="settings-card card">
                 <h3 className="settings-card-title"><Lock size={18} /> Change Password</h3>
@@ -1121,7 +1216,7 @@ const Settings = () => {
                     <div className="settings-card card text-center animate-fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem', textAlign: 'center', gap: '1rem' }}>
                       <ShieldAlert size={48} className="text-danger" style={{ opacity: 0.6 }} />
                       <h4 style={{ margin: 0 }}>No IAM Administrative Privileges</h4>
-                      <p className="text-muted" style={{ maxWidth: '400px', margin: 0 }}>You do not have permissions to manage users or edit roles & policies. Please contact your Super Admin for access.</p>
+                      <p className="text-muted" style={{ maxWidth: '400px', margin: 0 }}>You do not have permissions to manage users or edit roles & policies. Please contact your Admin for access.</p>
                     </div>
                   )}
                 </>

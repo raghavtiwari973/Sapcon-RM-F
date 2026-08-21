@@ -778,6 +778,8 @@
 .canvas-custom-element.canvas-selected {
   outline: 2px solid #3b82f6;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  resize: both;
+  overflow: hidden;
 }
 
 .resize-handle {

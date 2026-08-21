@@ -80,6 +80,7 @@ export default function EmailBuilder() {
 
   const [templateName, setTemplateName] = useState('New Campaign Template');
   const [subjectLine, setSubjectLine] = useState('');
+  const [previewText, setPreviewText] = useState('');
   const [greetingText, setGreetingText] = useState('Dear {{name}},');
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -108,7 +109,7 @@ export default function EmailBuilder() {
   const [sstVideos, setSstVideos] = useState([]);
 
   // Editable Box Titles
-  const [productBoxTitle, setProductBoxTitle] = useState('Product Box');
+  const [productBoxTitle, setProductBoxTitle] = useState('Recommendation Products');
   const [certificateBoxTitle, setCertificateBoxTitle] = useState('Certificate');
   const [pdfBoxTitle, setPdfBoxTitle] = useState('PDF Document');
   const [videoBoxTitle, setVideoBoxTitle] = useState('Product Videos');
@@ -212,6 +213,7 @@ export default function EmailBuilder() {
       if (tpl.jsonLayout) {
         const layout = typeof tpl.jsonLayout === 'string' ? JSON.parse(tpl.jsonLayout) : tpl.jsonLayout;
         setSubjectLine(layout.subjectLine || '');
+        setPreviewText(layout.previewText || '');
         setSstLogo(layout.sstLogo !== undefined ? layout.sstLogo : '/sapcon_logo.png');
         setLogoAlignment(layout.logoAlignment || 'center');
         setSstBanner(layout.sstBanner || '');
@@ -223,7 +225,7 @@ export default function EmailBuilder() {
         setSstVideos(layout.sstVideos || []);
         setThemeColor(layout.themeColor || '#29447f');
         setFontFamily(layout.fontFamily || 'sans-serif');
-        setProductBoxTitle(layout.productBoxTitle || 'Product Box');
+        setProductBoxTitle(layout.productBoxTitle || 'Recommendation Products');
         setCertificateBoxTitle(layout.certificateBoxTitle || 'Certificate');
         setPdfBoxTitle(layout.pdfBoxTitle || 'PDF Document');
         setVideoBoxTitle(layout.videoBoxTitle || 'Product Videos');
@@ -276,7 +278,7 @@ export default function EmailBuilder() {
         type: location.state?.templateType || 'Custom',
         html: generateEmailHtml(),
         jsonLayout: JSON.stringify({
-          subjectLine, sstLogo, logoAlignment, sstBanner, sstBody, greetingText, sstProducts, sstCertificates, sstPdfs, sstVideos, themeColor, fontFamily,
+          subjectLine, previewText, sstLogo, logoAlignment, sstBanner, sstBody, greetingText, sstProducts, sstCertificates, sstPdfs, sstVideos, themeColor, fontFamily,
           productBoxTitle, certificateBoxTitle, pdfBoxTitle, videoBoxTitle
         }),
         status: 'Active',
@@ -306,7 +308,11 @@ export default function EmailBuilder() {
       const payload = {
         email: testEmail,
         subject: subjectLine,
-        html: generateEmailHtml()
+        html: generateEmailHtml(),
+        jsonLayout: JSON.stringify({
+          subjectLine, previewText, sstLogo, logoAlignment, sstBanner, sstBody, greetingText, sstProducts, sstCertificates, sstPdfs, sstVideos, themeColor, fontFamily,
+          productBoxTitle, certificateBoxTitle, pdfBoxTitle, videoBoxTitle
+        })
       };
       await api.post('/email-marketing/campaigns/send-test', payload);
       showToast(`Email dispatched successfully to ${testEmail}!`, 'success');
@@ -326,8 +332,50 @@ export default function EmailBuilder() {
     const pdfUrls = sstPdfs.map(p => encodeURIComponent(p.url)).join(',');
     const videoUrls = sstVideos.map(v => encodeURIComponent(v.url)).join(',');
 
-    const dashboardBase = `${import.meta.env.VITE_APP_URL || 'http://localhost:5173'}/dashboard/USER_TRACKING_CODE`;
+    const dashboardBase = `${import.meta.env.VITE_APP_URL || window.location.origin}/dashboard/USER_TRACKING_CODE`;
     const actionUrl = `${dashboardBase}?products=${productIds}&certs=${certUrls}&pdfs=${pdfUrls}&videos=${videoUrls}&subject=${encodeURIComponent(subjectLine || '')}&greeting=${encodeURIComponent(greetingText || '')}&body=${encodeURIComponent(sstBody || '')}`;
+
+    const activeBoxesCount = (sstProducts.length > 0 ? 1 : 0) + 
+                             (sstCertificates.length > 0 ? 1 : 0) + 
+                             (sstPdfs.length > 0 ? 1 : 0) + 
+                             (sstVideos.length > 0 ? 1 : 0);
+
+    const cellWidth = activeBoxesCount === 1 ? '220px' : 
+                      activeBoxesCount === 2 ? '48%' : 
+                      activeBoxesCount === 3 ? '31%' : '23%';
+                      
+    const gapWidth = activeBoxesCount === 2 ? '4%' : 
+                     activeBoxesCount === 3 ? '3.5%' : 
+                     activeBoxesCount === 4 ? '2.6%' : '0%';
+
+    const renderBoxHTML = (type, title, count, icon, urlHash) => `
+                    <td valign="top" style="border: 1px solid #29447f; border-radius: 12px; background: #ffffff; padding: 15px; width: ${cellWidth};">
+                      <a href="${actionUrl}#${urlHash}" style="text-decoration: none; display: block; height: 100%;">
+                        <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="min-height: auto;">
+                          <tr>
+                            <td align="left" valign="top">
+                              <div style="background-color: #29447f15; border-radius: 50%; width: 45px; height: 45px; line-height: 45px; text-align: center; color: #29447f; font-size: 22px; margin-bottom: 12px;">
+                                ${icon}
+                              </div>
+                              <div style="font-size: 14px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1.2; height: 34px; overflow: hidden;">${title}</div>
+                              <div style="font-size: 24px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1;">${count}</div>
+                              <div style="font-size: 11px; color: #64748b;">Total ${type}</div>
+                            </td>
+                          </tr>
+                        </table>
+                      </a>
+                    </td>`;
+
+    const activeBoxesHTML = [];
+    if (sstProducts.length > 0) activeBoxesHTML.push(renderBoxHTML('Boxes', productBoxTitle, sstProducts.length, '❖', 'products'));
+    if (sstCertificates.length > 0) activeBoxesHTML.push(renderBoxHTML('Certificates', certificateBoxTitle, sstCertificates.length, '★', 'certificates'));
+    if (sstPdfs.length > 0) activeBoxesHTML.push(renderBoxHTML('Documents', pdfBoxTitle, sstPdfs.length, '▤', 'pdfs'));
+    if (sstVideos.length > 0) activeBoxesHTML.push(renderBoxHTML('Videos', videoBoxTitle, sstVideos.length, '▶', 'videos'));
+
+    const boxesTableContent = activeBoxesHTML.join(`\n                    <td style="width: ${gapWidth};"></td>\n`);
+
+    const tableWidthAttr = activeBoxesCount === 1 ? '220' : '100%';
+    const tableStyle = activeBoxesCount === 1 ? 'margin: 0 auto;' : 'table-layout: fixed; margin: 0 auto;';
 
     return `
 <!DOCTYPE html>
@@ -368,89 +416,13 @@ ${sstBody || 'Your email content here...'}
               </div>
 
               <!-- Action Boxes -->
-              ${(sstProducts.length > 0 || sstCertificates.length > 0 || sstPdfs.length > 0 || sstVideos.length > 0) ? `
+              ${activeBoxesCount > 0 ? `
               <div style="background: #f8fafc; border-radius: 12px; padding: 25px; text-align: center; margin-bottom: 30px;">
                 <h4 style="margin: 0 0 20px 0; color: #334155; font-size: 16px;">Attached Documents & Products</h4>
                 
-                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout: fixed;">
+                <table width="${tableWidthAttr}" align="center" cellpadding="0" cellspacing="0" border="0" style="${tableStyle}">
                   <tr>
-                    ${sstProducts.length > 0 ? `
-                    <td valign="top" style="border: 1px solid #29447f; border-radius: 12px; background: #ffffff; padding: 15px; width: 31%;">
-                      <a href="${actionUrl}#products" style="text-decoration: none; display: block; height: 100%;">
-                        <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="min-height: 140px;">
-                          <tr>
-                            <td align="left" valign="top">
-                              <div style="background-color: #29447f15; border-radius: 50%; width: 45px; height: 45px; line-height: 45px; text-align: center; color: #29447f; font-size: 22px; margin-bottom: 12px;">
-                                ❖
-                              </div>
-                              <div style="font-size: 14px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1.2; height: 34px; overflow: hidden;">${productBoxTitle}</div>
-                              <div style="font-size: 24px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1;">${sstProducts.length}</div>
-                              <div style="font-size: 11px; color: #64748b;">Total Boxes</div>
-                            </td>
-                          </tr>
-                        </table>
-                      </a>
-                    </td>` : ''}
-
-                    ${sstProducts.length > 0 && (sstCertificates.length > 0 || sstPdfs.length > 0 || sstVideos.length > 0) ? `<td style="width: 2.5%;"></td>` : ''}
-                    
-                    ${sstCertificates.length > 0 ? `
-                    <td valign="top" style="border: 1px solid #29447f; border-radius: 12px; background: #ffffff; padding: 15px; width: 31%;">
-                      <a href="${actionUrl}#certificates" style="text-decoration: none; display: block; height: 100%;">
-                        <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="min-height: 140px;">
-                          <tr>
-                            <td align="left" valign="top">
-                              <div style="background-color: #29447f15; border-radius: 50%; width: 45px; height: 45px; line-height: 45px; text-align: center; color: #29447f; font-size: 22px; margin-bottom: 12px;">
-                                ★
-                              </div>
-                              <div style="font-size: 14px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1.2; height: 34px; overflow: hidden;">${certificateBoxTitle}</div>
-                              <div style="font-size: 24px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1;">${sstCertificates.length}</div>
-                              <div style="font-size: 11px; color: #64748b;">Total Certificates</div>
-                            </td>
-                          </tr>
-                        </table>
-                      </a>
-                    </td>` : ''}
-
-                    ${sstCertificates.length > 0 && (sstPdfs.length > 0 || sstVideos.length > 0) ? `<td style="width: 2.5%;"></td>` : ''}
-                    
-                    ${sstPdfs.length > 0 ? `
-                    <td valign="top" style="border: 1px solid #29447f; border-radius: 12px; background: #ffffff; padding: 15px; width: 31%;">
-                      <a href="${actionUrl}#pdfs" style="text-decoration: none; display: block; height: 100%;">
-                        <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="min-height: 140px;">
-                          <tr>
-                            <td align="left" valign="top">
-                              <div style="background-color: #29447f15; border-radius: 50%; width: 45px; height: 45px; line-height: 45px; text-align: center; color: #29447f; font-size: 22px; margin-bottom: 12px;">
-                                ▤
-                              </div>
-                              <div style="font-size: 14px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1.2; height: 34px; overflow: hidden;">${pdfBoxTitle}</div>
-                              <div style="font-size: 24px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1;">${sstPdfs.length}</div>
-                              <div style="font-size: 11px; color: #64748b;">Total Documents</div>
-                            </td>
-                          </tr>
-                        </table>
-                      </a>
-                    </td>` : ''}
-
-                    ${sstPdfs.length > 0 && sstVideos.length > 0 ? `<td style="width: 2.5%;"></td>` : ''}
-
-                    ${sstVideos.length > 0 ? `
-                    <td valign="top" style="border: 1px solid #29447f; border-radius: 12px; background: #ffffff; padding: 15px; width: 31%;">
-                      <a href="${actionUrl}#videos" style="text-decoration: none; display: block; height: 100%;">
-                        <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="min-height: 140px;">
-                          <tr>
-                            <td align="left" valign="top">
-                              <div style="background-color: #29447f15; border-radius: 50%; width: 45px; height: 45px; line-height: 45px; text-align: center; color: #29447f; font-size: 22px; margin-bottom: 12px;">
-                                ▶
-                              </div>
-                              <div style="font-size: 14px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1.2; height: 34px; overflow: hidden;">${videoBoxTitle}</div>
-                              <div style="font-size: 24px; font-weight: bold; color: #29447f; margin-bottom: 2px; line-height: 1;">${sstVideos.length}</div>
-                              <div style="font-size: 11px; color: #64748b;">Total Videos</div>
-                            </td>
-                          </tr>
-                        </table>
-                      </a>
-                    </td>` : ''}
+${boxesTableContent}
                   </tr>
                 </table>
                 
@@ -519,7 +491,7 @@ ${sstBody || 'Your email content here...'}
           <div className="header-center">
           </div>
           <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            {currentUser?.role?.name === 'Super Admin' && (
+            {currentUser?.role?.name === 'Admin' && (
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '500', color: '#64748b' }}>
                 <div className={`custom-toggle ${isGlobal ? 'active' : ''}`} style={{ zoom: 0.8 }}>
                   <input type="checkbox" checked={isGlobal} onChange={e => setIsGlobal(e.target.checked)} style={{ display: 'none' }} />
@@ -531,7 +503,7 @@ ${sstBody || 'Your email content here...'}
             <button className="btn-secondary" onClick={() => setIsPreviewModalOpen(true)}><Eye size={14} /> Preview</button>
             <HasPermission required="manage_email_campaigns">
               <button className="btn-secondary" onClick={openSendModal}><Send size={14} /> Send Mail</button>
-              {!(isGlobal && currentUser?.role?.name !== 'Super Admin' && currentUser?.role !== 'Super Admin') && (
+              {!(isGlobal && currentUser?.role?.name !== 'Admin' && currentUser?.role !== 'Admin') && (
                 <button className="btn-primary" onClick={handleSave}><Save size={14} /> Save</button>
               )}
             </HasPermission>
@@ -727,6 +699,17 @@ ${sstBody || 'Your email content here...'}
                   placeholder="Enter email subject"
                   value={subjectLine}
                   onChange={e => setSubjectLine(e.target.value)}
+                  style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '14px', backgroundColor: '#fff' }}
+                />
+              </div>
+
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold', display: 'block', marginBottom: '8px', textTransform: 'uppercase' }}>Preview Text (Preheader)</label>
+                <input
+                  type="text"
+                  placeholder="e.g., Don't miss out on these deals!"
+                  value={previewText}
+                  onChange={e => setPreviewText(e.target.value)}
                   style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '4px', fontSize: '14px', backgroundColor: '#fff' }}
                 />
               </div>
