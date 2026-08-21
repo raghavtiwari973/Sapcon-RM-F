@@ -303,7 +303,7 @@ const EmailMarketing = () => {
                 </p>
               ) : (
                 mediaAssets.filter(a => mediaFilterType === 'all' || a.fileType === mediaFilterType).map(asset => {
-                  const fileUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/${asset.filePath}`;
+                  const fileUrl = `${import.meta.env.VITE_API_URL}/${asset.filePath}`;
                   return (
                     <div key={asset.id} className="media-asset-card">
                       {['image', 'logo', 'banner'].includes(asset.fileType) ? (

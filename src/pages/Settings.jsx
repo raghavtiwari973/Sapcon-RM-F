@@ -564,7 +564,7 @@ const Settings = () => {
                 >
                   {user?.profileImage ? (
                     <img 
-                      src={user.profileImage.startsWith('http') ? user.profileImage : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000').replace('/api/v1', '')}/${user.profileImage}`} 
+                      src={user.profileImage.startsWith('http') ? user.profileImage : `${(import.meta.env.VITE_API_URL || '').replace('/api/v1', '')}/${user.profileImage}`} 
                       alt="Profile" 
                       style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} 
                     />

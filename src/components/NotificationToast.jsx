@@ -10,7 +10,7 @@ const NotificationToast = () => {
     if (activeToast) {
       const timer = setTimeout(() => {
         dismissToast?.();
-      }, 6000);
+      }, 5000);
       return () => clearTimeout(timer);
     }
   }, [activeToast, dismissToast]);

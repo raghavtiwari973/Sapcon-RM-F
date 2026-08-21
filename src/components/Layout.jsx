@@ -52,7 +52,7 @@ const Layout = () => {
         
         // Fetch latest profile to sync roles & permissions
         const res = await api.get('/auth/profile');
-        const latestUser = res.data.data.user;
+        const latestUser = res?.data?.data?.user || res?.data?.user;
         if (latestUser) {
           setUser(latestUser);
           localStorage.setItem('user', JSON.stringify(latestUser));
@@ -91,7 +91,7 @@ const Layout = () => {
 
   const getInitial = () => {
     if (user?.profileImage) {
-      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const baseUrl = import.meta.env.VITE_API_URL || '';
       const imgUrl = user.profileImage.startsWith('http') 
         ? user.profileImage 
         : `${baseUrl.replace('/api/v1', '')}/${user.profileImage}`;

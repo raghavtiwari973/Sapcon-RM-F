@@ -8,10 +8,12 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import HasPermission from '../components/HasPermission';
+import EmailDeliveryLogs from '../components/EmailDeliveryLogs';
 import './CreateNewCampaign.css';
 
 const EmailTemplatesPage = () => {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('templates'); // 'templates' | 'logs'
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,6 +47,8 @@ const EmailTemplatesPage = () => {
   const [sendTemplate, setSendTemplate] = useState(null);
   const [allCustomers, setAllCustomers] = useState([]);
   const [selectedRecipients, setSelectedRecipients] = useState([]);
+  const [customEmails, setCustomEmails] = useState([]);
+  const [customEmailInput, setCustomEmailInput] = useState('');
   const [recipientSearch, setRecipientSearch] = useState('');
   const [launching, setLaunching] = useState(false);
   const [launchSubject, setLaunchSubject] = useState('');
@@ -92,6 +96,21 @@ const EmailTemplatesPage = () => {
     );
   };
 
+  const handleAddCustomEmail = (e) => {
+    e.preventDefault();
+    const email = customEmailInput.trim();
+    if (email && email.includes('@')) {
+      if (!customEmails.includes(email)) {
+        setCustomEmails([...customEmails, email]);
+      }
+      setCustomEmailInput('');
+    }
+  };
+
+  const removeCustomEmail = (email) => {
+    setCustomEmails(customEmails.filter(e => e !== email));
+  };
+
   // Toggle all filtered recipients
   const filteredCustomers = allCustomers.filter(c =>
     `${c.companyName} ${c.contactPerson} ${c.email}`.toLowerCase().includes(recipientSearch.toLowerCase())
@@ -105,7 +124,7 @@ const EmailTemplatesPage = () => {
   };
 
   const handleQuickLaunch = async () => {
-    if (selectedRecipients.length === 0) { showToast('Please select at least one recipient.', 'error'); return; }
+    if (selectedRecipients.length === 0 && customEmails.length === 0) { showToast('Please select at least one recipient or add a custom email.', 'error'); return; }
     if (!launchSubject.trim()) { showToast('Please enter a subject line.', 'error'); return; }
     try {
       setLaunching(true);
@@ -115,9 +134,10 @@ const EmailTemplatesPage = () => {
         previewText: 'B2B automation campaign',
         fromName: 'SAPCON Instruments',
         replyTo: 'sales@sapconinstruments.com',
-        customerIds: selectedRecipients
+        customerIds: selectedRecipients,
+        customEmails: customEmails
       });
-      showToast(`Campaign launched to ${selectedRecipients.length} recipient(s)!`, 'success');
+      showToast(`Campaign launched to ${selectedRecipients.length + customEmails.length} recipient(s)!`, 'success');
       setShowSendModal(false);
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to launch campaign', 'error');
@@ -378,6 +398,32 @@ const EmailTemplatesPage = () => {
               />
             </div>
 
+            {/* Custom Emails */}
+            <div style={{ padding: '0.85rem 1.5rem', borderBottom: '1px solid var(--border, #2d3748)' }}>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted, #64748b)', display: 'block', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Custom Recipients (Not in Database)</label>
+              <form onSubmit={handleAddCustomEmail} style={{ display: 'flex', gap: '0.5rem', marginBottom: customEmails.length > 0 ? '0.5rem' : 0 }}>
+                <input
+                  type="email"
+                  className="input"
+                  value={customEmailInput}
+                  onChange={e => setCustomEmailInput(e.target.value)}
+                  placeholder="Enter email address and press Enter..."
+                  style={{ flex: 1 }}
+                />
+                <button type="submit" className="btn btn-secondary">Add</button>
+              </form>
+              {customEmails.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  {customEmails.map(email => (
+                    <span key={email} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary, #3b82f6)', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.8rem' }}>
+                      {email}
+                      <button onClick={(e) => { e.preventDefault(); removeCustomEmail(email); }} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, display: 'flex' }}>✕</button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Search */}
             <div style={{ padding: '0.85rem 1.5rem', borderBottom: '1px solid var(--border, #2d3748)' }}>
               <input type="text" className="input" placeholder="Search by company, contact or email..." value={recipientSearch} onChange={e => setRecipientSearch(e.target.value)} autoFocus />
@@ -446,13 +492,40 @@ const EmailTemplatesPage = () => {
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1>Email Templates</h1>
-            {/* <p>Design, manage, and optimize reusable B2B email marketing layouts.</p> */}
+            <h1>Email Marketing</h1>
+          </div>
+        </div>
+        <div className="header-right">
+          <div className="email-portal-tabs" style={{ display: 'flex', gap: '0.5rem', background: 'rgba(100, 116, 139, 0.15)', padding: '4px', borderRadius: '8px' }}>
+            <button
+              className={`portal-tab-btn ${activeTab === 'templates' ? 'active' : ''}`}
+              onClick={() => setActiveTab('templates')}
+              style={{
+                padding: '0.5rem 1rem', background: activeTab === 'templates' ? 'var(--primary, #3b82f6)' : 'transparent',
+                color: activeTab === 'templates' ? '#fff' : 'var(--text-secondary, #94a3b8)', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem'
+              }}
+            >
+              <LayoutTemplate size={16} /> Templates
+            </button>
+            <button
+              className={`portal-tab-btn ${activeTab === 'logs' ? 'active' : ''}`}
+              onClick={() => setActiveTab('logs')}
+              style={{
+                padding: '0.5rem 1rem', background: activeTab === 'logs' ? 'var(--primary, #3b82f6)' : 'transparent',
+                color: activeTab === 'logs' ? '#fff' : 'var(--text-secondary, #94a3b8)', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem'
+              }}
+            >
+              <BarChart2 size={16} /> Delivery Logs
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Controls Bar */}
+      {activeTab === 'logs' && <EmailDeliveryLogs />}
+
+      {activeTab === 'templates' && (
+        <>
+          {/* Controls Bar */}
       <nav className="controls-bar-glass" aria-label="Template Controls">
         <div className="search-box-glass">
           <Search size={16} className="search-icon" />
@@ -538,6 +611,8 @@ const EmailTemplatesPage = () => {
           sortedTemplates.map(t => <TemplateCard key={t.id} template={t} />)
         )}
       </section>
+        </>
+      )}
     </main>
   );
 };

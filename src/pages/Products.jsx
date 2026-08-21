@@ -344,7 +344,7 @@ const Products = () => {
               <div className="detail-image-main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', backgroundColor: 'rgba(59, 130, 246, 0.03)' }}>
                 {selectedProduct.images && selectedProduct.images.length > 0 ? (
                   <img
-                    src={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/${selectedProduct.images[activeImageIndex]?.imagePath || selectedProduct.images[0]?.imagePath}`}
+                    src={`${import.meta.env.VITE_API_URL}/${selectedProduct.images[activeImageIndex]?.imagePath || selectedProduct.images[0]?.imagePath}`}
                     alt={selectedProduct.productName}
                     style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                   />
@@ -361,7 +361,7 @@ const Products = () => {
                       onClick={() => setActiveImageIndex(idx)}
                       style={{ overflow: 'hidden' }}
                     >
-                      <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/${img.imagePath}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={`${import.meta.env.VITE_API_URL}/${img.imagePath}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                   ))}
                 </div>
@@ -611,7 +611,7 @@ const Products = () => {
                   <div className="product-card-image-wrap" style={{ position: 'relative', overflow: 'hidden' }}>
                     {p.images && p.images.length > 0 ? (
                       <img
-                        src={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/${p.images.find(img => img.isPrimary)?.imagePath || p.images[0].imagePath}`}
+                        src={`${import.meta.env.VITE_API_URL}/${p.images.find(img => img.isPrimary)?.imagePath || p.images[0].imagePath}`}
                         alt={p.productName}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
@@ -845,7 +845,7 @@ const Products = () => {
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
                           {products.find(p => p.id === editingProductId).images.map((img) => (
                             <div key={img.id} style={{ position: 'relative', width: '80px', height: '80px', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
-                              <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/${img.imagePath}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              <img src={`${import.meta.env.VITE_API_URL}/${img.imagePath}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                               <button
                                 type="button"
                                 onClick={() => handleDeleteExistingImage(img.id)}

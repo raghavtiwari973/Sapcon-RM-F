@@ -8,7 +8,7 @@ const ShareCatalog = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+  const apiBase = import.meta.env.VITE_API_URL;
   const pdfUrl = `${apiBase}/api/v1/reports/pdf/public/${recommendationId}`;
 
   // Simple load validation check

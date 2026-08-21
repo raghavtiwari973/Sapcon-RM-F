@@ -49,7 +49,7 @@ export const NotificationProvider = ({ children }) => {
 
     let eventSource;
     try {
-      const baseUrl = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api/v1` : 'http://localhost:5000/api/v1';
+      const baseUrl = `${import.meta.env.VITE_API_URL}/api/v1`;
       eventSource = new EventSource(`${baseUrl}/notifications/stream`);
 
       eventSource.onmessage = (event) => {

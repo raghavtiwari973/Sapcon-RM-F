@@ -177,7 +177,7 @@ export default function EmailBuilder() {
         if (location.state.recommendationId && location.state.recommendationId !== '101') {
           setSstPdfs([{
             title: location.state.templateName || 'Generated Product Catalog',
-            url: `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/v1/reports/pdf/public/${location.state.recommendationId}`
+            url: `${import.meta.env.VITE_API_URL}/api/v1/reports/pdf/public/${location.state.recommendationId}`
           }]);
         }
       }
@@ -996,7 +996,7 @@ ${boxesTableContent}
             <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem' }}>
               <div style={{ columnCount: 3, columnGap: '1.25rem' }}>
                 {mediaAssets.filter(a => mediaFilterType === 'all' || a.fileType === mediaFilterType || (mediaFilterType === 'image' && a.fileType === 'banner')).map(asset => {
-                  const fileUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/${asset.filePath}`;
+                  const fileUrl = `${import.meta.env.VITE_API_URL}/${asset.filePath}`;
                   return (
                     <div
                       key={asset.id}

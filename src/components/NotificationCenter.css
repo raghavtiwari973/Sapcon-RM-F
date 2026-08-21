@@ -404,10 +404,10 @@
   border-color: #ef4444;
 }
 
-/* Floating Bottom-Right Real-Time Toast Popup */
+/* Floating Top-Right Real-Time Toast Popup */
 .notification-toast {
   position: fixed;
-  bottom: 2rem;
+  top: 5rem;
   right: 2rem;
   width: 360px;
   max-width: 90vw;
